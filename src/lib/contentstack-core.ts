@@ -10,6 +10,8 @@ const isNodeEnvironment = typeof window === 'undefined';
 // Guards: `isNodeEnvironment` skips browsers; `typeof require` skips native ESM (where `require` is undefined).
 // The requires use literal 'http'/'https' so bundlers (Turbopack/webpack) can statically analyze them, and the
 // package.json "browser" field maps those modules to `false` so browser bundles never try to resolve them.
+// Window-less bundles (edge functions, sandboxes) can pass the `typeof require` check while `http`/`https` are
+// stubs without an `Agent`; the agent is then skipped rather than constructed.
 function isNodeRuntime(): boolean {
   return isNodeEnvironment && typeof require !== 'undefined';
 }
@@ -17,13 +19,25 @@ function isNodeRuntime(): boolean {
 function createHttpAgent() {
   if (!isNodeRuntime()) return false as const;
 
-  return new (require('http').Agent)({ keepAlive: true });
+  try {
+    const http = require('http');
+
+    return http.Agent ? new http.Agent({ keepAlive: true }) : (false as const);
+  } catch {
+    return false as const;
+  }
 }
 
 function createHttpsAgent() {
   if (!isNodeRuntime()) return false as const;
 
-  return new (require('https').Agent)({ keepAlive: true });
+  try {
+    const https = require('https');
+
+    return https.Agent ? new https.Agent({ keepAlive: true }) : (false as const);
+  } catch {
+    return false as const;
+  }
 }
 
 export function httpClient(options: HttpClientParams): AxiosInstance {
