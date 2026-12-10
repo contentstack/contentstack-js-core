@@ -1,5 +1,8 @@
 ## Change log
 
+### Unreleased
+ - Fix: Create the keep-alive http/https agents only when the module provides an `Agent`. Window-less bundles (edge functions, sandboxes) that stub those modules no longer fail with "Agent is not a constructor". Node and browser behaviour is unchanged.
+
 ### Version: 1.5.5
 #### Date: December-09-2026
  - Fix: Bump axios to ^1.22.0 to resolve a security vulnerability
