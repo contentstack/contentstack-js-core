@@ -27,14 +27,19 @@ function createHttpsAgent() {
 }
 
 export function httpClient(options: HttpClientParams): AxiosInstance {
+  // Keep httpAgent/httpsAgent out of _.cloneDeep: cloning a Node http(s).Agent copies
+  // its 'free' listener closure still bound to the original instance, which breaks
+  // connection reuse and deadlocks requests when concurrency exceeds maxSockets.
+  const { httpAgent, httpsAgent, ...restOptions } = options;
+
   const defaultConfig = {
     insecure: false,
     retryOnError: true,
     headers: {} as AxiosRequestHeaders,
     basePath: '',
     proxy: false as const,
-    httpAgent: createHttpAgent(),
-    httpsAgent: createHttpsAgent(),
+    httpAgent: httpAgent !== undefined ? httpAgent : createHttpAgent(),
+    httpsAgent: httpsAgent !== undefined ? httpsAgent : createHttpsAgent(),
     timeout: 30000,
     logHandler: (level: string, data?: any) => {
       if (level === 'error') {
@@ -61,7 +66,7 @@ export function httpClient(options: HttpClientParams): AxiosInstance {
 
   const config: HttpClientParams = {
     ...defaultConfig,
-    ..._.cloneDeep(options),
+    ..._.cloneDeep(restOptions),
   };
 
   if (config.apiKey && config.headers) {
