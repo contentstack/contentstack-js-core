@@ -1,6 +1,7 @@
 import { TEST_ACCESS_TOKEN } from './utils/test-secrets';
 import { AxiosInstance } from '../src';
 import { httpClient } from '../src/lib/contentstack-core';
+import { AxiosHeaders } from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 describe('contentstackCore', () => {
   it('should return default config when no config is passed', () => {
@@ -215,7 +216,7 @@ describe('contentstackCore', () => {
   });
 
   describe('config deep cloning', () => {
-    it('should properly handle nested objects in params using cloneDeep', () => {
+    it('should properly handle nested objects in params', () => {
       const options = {
         defaultHostname: 'example.com',
         params: {
@@ -233,7 +234,6 @@ describe('contentstackCore', () => {
       const instance = httpClient(options);
 
       // Verify nested structure is properly accessible
-      // This test ensures cloneDeep is working correctly (ESM import fix)
       expect(instance.httpClientParams.params?.nested?.level1?.level2?.value).toBe('deep-nested');
       expect(instance.httpClientParams.params?.environment).toBe('test');
     });
@@ -259,28 +259,28 @@ describe('contentstackCore', () => {
       expect(instance.httpClientParams.params?.filters?.category?.tags).toEqual(['javascript', 'typescript']);
     });
 
-    it('should work correctly with lodash cloneDeep import (ESM compatibility)', () => {
-      // This test verifies that the lodash import works correctly in ESM
-      // by ensuring nested object cloning works as expected
-      const options = {
-        defaultHostname: 'example.com',
-        params: {
-          query: {
-            type: 'entry',
-            include: {
-              count: true,
-              schema: true,
-            },
-          },
-        },
-      };
+    it('should not see later changes to the options, or change them', () => {
+      const headers = new AxiosHeaders({ 'x-custom': '1' });
+      const options = { apiKey: 'key', headers, params: { query: { tags: ['a'] } } };
+      const instance = httpClient(options as any);
 
-      const instance = httpClient(options);
+      options.params.query.tags.push('b');
 
-      // If cloneDeep wasn't working (due to import issues), this would fail
-      expect(instance.httpClientParams.params?.query?.type).toBe('entry');
-      expect(instance.httpClientParams.params?.query?.include?.count).toBe(true);
-      expect(instance.httpClientParams.params?.query?.include?.schema).toBe(true);
+      expect((instance.defaults as any).params).toEqual({ query: { tags: ['a'] } });
+      expect(instance.defaults.headers).toEqual(expect.objectContaining({ api_key: 'key', 'x-custom': '1' }));
+      expect(headers.has('api_key')).toBe(false);
+    });
+
+    it('should keep class instances and functions by reference', () => {
+      class Agent {
+        sockets = {};
+      }
+      const httpAgent = new Agent();
+      const onRequest = () => undefined;
+      const defaults = httpClient({ httpAgent, onRequest } as any).defaults as any;
+
+      expect(defaults.httpAgent).toBe(httpAgent);
+      expect(defaults.onRequest).toBe(onRequest);
     });
   });
 });

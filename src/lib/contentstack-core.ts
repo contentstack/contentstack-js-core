@@ -1,8 +1,8 @@
-import _ from 'lodash';
 import { serialize } from './param-serializer';
 import axios, { AxiosRequestHeaders, getAdapter } from 'axios';
 import { AxiosInstance, HttpClientParams } from './types';
 import { ERROR_MESSAGES } from './error-messages';
+import { cloneOptions } from './clone-options';
 
 const isNodeEnvironment = typeof window === 'undefined';
 
@@ -61,8 +61,13 @@ export function httpClient(options: HttpClientParams): AxiosInstance {
 
   const config: HttpClientParams = {
     ...defaultConfig,
-    ..._.cloneDeep(options),
+    ...cloneOptions(options),
   };
+
+  // The keys below are added to the headers, so an AxiosHeaders instance from the caller is copied too.
+  if (config.headers) {
+    config.headers = { ...config.headers } as AxiosRequestHeaders;
+  }
 
   if (config.apiKey && config.headers) {
     config.headers.api_key = config.apiKey;

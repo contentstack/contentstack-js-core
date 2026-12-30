@@ -1,5 +1,10 @@
 ## Change log
 
+### Version: 1.6.0
+#### Date: December-30-2026
+ - Fix: Keep custom `httpAgent` and `httpsAgent` instances instead of copying them, so their connection pools work
+ - Chore: Remove lodash, and move axios-mock-adapter to the development dependencies
+
 ### Version: 1.5.5
 #### Date: December-09-2026
  - Fix: Bump axios to ^1.22.0 to resolve a security vulnerability
